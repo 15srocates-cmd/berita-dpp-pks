@@ -3,7 +3,7 @@ from __future__ import annotations
 import logging
 import sys
 
-from pks_agent import classifier, digest, fetcher, penyaring, store
+from pks_agent import classifier, digest, fetcher, kota, penyaring, store
 from pks_agent.config import Config
 from pks_agent.telegram import Telegram
 
@@ -17,17 +17,33 @@ log = logging.getLogger("main")
 def jalankan(cfg: Config) -> int:
     cfg.validate()
     log.info(
-        "Model: %s | feed: %d | jendela: %d jam | scope: %s",
+        "Model: %s | feed: %d (+%d kota) | jendela: %d jam | scope: %s",
         cfg.ollama_model,
         len(cfg.feeds),
+        len(cfg.kota_feeds),
         cfg.lookback_hours,
         cfg.pks_scope,
     )
 
-    artikel = fetcher.ambil_semua(cfg)
+    artikel = fetcher.gabungkan(
+        [
+            fetcher.ambil_semua(cfg, feeds=cfg.kota_feeds, jam=cfg.kota_lookback_hours, tag="kota"),
+            fetcher.ambil_semua(cfg),
+        ]
+    )
     log.info("Total artikel terambil: %d", len(artikel))
-    artikel = penyaring.saring(artikel, cfg)[: cfg.max_articles]
-    log.info("Artikel PKS relevan diproses: %d", len(artikel))
+
+    artikel_kota = [a for a in artikel if kota.deteksi(a, cfg)]
+    relevan = penyaring.saring(artikel, cfg)[: cfg.max_articles]
+    dipilih = {a.uid for a in relevan}
+    # Berita DPD PKS Kota Sukabumi tidak boleh tergusur kuota MAX_ARTICLES.
+    tambahan_kota = [a for a in artikel_kota if a.uid not in dipilih]
+    artikel = fetcher.urutkan(relevan + tambahan_kota)
+    log.info(
+        "Artikel PKS relevan diproses: %d (termasuk %d DPD PKS Kota Sukabumi)",
+        len(artikel),
+        sum(1 for a in artikel if kota.deteksi(a, cfg)),
+    )
     if not artikel:
         log.info("Tidak ada artikel PKS yang relevan. Selesai.")
         return 0
@@ -46,7 +62,11 @@ def jalankan(cfg: Config) -> int:
     label = []
     for i, a in enumerate(baru, 1):
         log.info("[%d/%d] %s", i, len(baru), a.title[:70])
-        label.append(klasi.klasifikasikan(a))
+        hasil = klasi.klasifikasikan(a)
+        tambahan = kota.bonus(a, cfg)
+        if tambahan:
+            hasil = replace(hasil, penting=min(10, hasil.penting + tambahan))
+        label.append(hasil)
 
     pesan = digest.susun(baru, label, cfg)
     log.info("Pesan Telegram: %d bagian", len(pesan))

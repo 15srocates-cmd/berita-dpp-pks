@@ -86,6 +86,43 @@ DEFAULT_DAERAH: tuple[str, ...] = (
     "Wali Kota",
 )
 
+# Trek khusus DPD PKS Kota Sukabumi. Kueri Google News sengaja memakai frasa
+# berkutip agar hasilnya benar-benar tentang PKS Kota Sukabumi.
+DEFAULT_KOTA_FEEDS: tuple[str, ...] = (
+    GOOGLE_NEWS.format(q="%22DPD+PKS+Kota+Sukabumi%22+OR+%22PKS+Kota+Sukabumi%22+when%3A7d"),
+    GOOGLE_NEWS.format(q="%22PKS+Kota+Sukabumi%22+when%3A7d"),
+)
+
+# Penanda partai untuk artikel trek kota yang datang dari feed umum.
+DEFAULT_KOTA_KATA: tuple[str, ...] = (
+    "PKS",
+    "Partai Keadilan Sejahtera",
+    "DPD PKS",
+    "Fraksi PKS",
+    "Kader PKS",
+)
+
+# Penanda Kota Sukabumi (bukan kabupaten).
+DEFAULT_KOTA_KOTA: tuple[str, ...] = (
+    "Kota Sukabumi",
+    "Sukabumi Kota",
+    "DPD PKS Kota Sukabumi",
+    "DPRD Kota Sukabumi",
+    "Pemkot Sukabumi",
+    "Wali Kota Sukabumi",
+)
+
+# Artikel dengan penanda ini tidak masuk trek DPD PKS Kota Sukabumi.
+DEFAULT_KOTA_KABUPATEN: tuple[str, ...] = (
+    "Kabupaten Sukabumi",
+    "Kab. Sukabumi",
+    "DPRD Kabupaten Sukabumi",
+    "DPRD Kab. Sukabumi",
+    "Pemkab Sukabumi",
+    "Pemda Kabupaten Sukabumi",
+    "Bupati Sukabumi",
+)
+
 KATEGORI: tuple[str, ...] = (
     "Kebijakan",
     "Politik",
@@ -143,6 +180,22 @@ class Config:
     )
     pks_daerah: tuple[str, ...] = field(
         default_factory=lambda: _daftar_env("PKS_DAERAH", DEFAULT_DAERAH)
+    )
+
+    # Trek khusus DPD PKS Kota Sukabumi (tampil sebagai bagian sendiri).
+    kota_feeds: tuple[str, ...] = field(
+        default_factory=lambda: _daftar_env("KOTA_FEEDS", DEFAULT_KOTA_FEEDS)
+    )
+    kota_lookback_hours: int = field(default_factory=lambda: _int_env("KOTA_LOOKBACK_HOURS", 168))
+    kota_top: int = field(default_factory=lambda: _int_env("KOTA_TOP", 5))
+    kota_kata: tuple[str, ...] = field(
+        default_factory=lambda: _daftar_env("KOTA_KATA", DEFAULT_KOTA_KATA)
+    )
+    kota_kota: tuple[str, ...] = field(
+        default_factory=lambda: _daftar_env("KOTA_KOTA", DEFAULT_KOTA_KOTA)
+    )
+    kota_kabupaten: tuple[str, ...] = field(
+        default_factory=lambda: _daftar_env("KOTA_KABUPATEN", DEFAULT_KOTA_KABUPATEN)
     )
 
     telegram_token: str = field(default_factory=lambda: os.getenv("TELEGRAM_BOT_TOKEN", ""))

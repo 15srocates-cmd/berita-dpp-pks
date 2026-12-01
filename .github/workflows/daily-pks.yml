@@ -17,7 +17,9 @@ env:
   OLLAMA_MODEL: qwen2.5:3b-instruct
   OLLAMA_HOST: http://127.0.0.1:11434
   RSS_FEEDS: "https://pks.id/rss,https://news.google.com/rss/search?q=%22DPP+PKS%22+when%3A3d&hl=id&gl=ID&ceid=ID:id,https://news.google.com/rss/search?q=%22Fraksi+PKS%22+when%3A3d&hl=id&gl=ID&ceid=ID:id,https://news.google.com/rss/search?q=PKS+when%3A3d&hl=id&gl=ID&ceid=ID:id,https://www.antaranews.com/rss/terkini.xml,https://www.cnnindonesia.com/rss,https://www.cnbcindonesia.com/rss"
-  PKS_SCOPE: pusat
+  KOTA_FEEDS: "https://news.google.com/rss/search?q=%22DPD+PKS+Kota+Sukabumi%22+OR+%22PKS+Kota+Sukabumi%22+when%3A7d&hl=id&gl=ID&ceid=ID:id,https://news.google.com/rss/search?q=%22PKS+Kota+Sukabumi%22+when%3A7d&hl=id&gl=ID&ceid=ID:id"
+  KOTA_LOOKBACK_HOURS: "168"
+  KOTA_TOP: "5"
   PKS_KATA_KUNCI: "PKS,Partai Keadilan Sejahtera"
   LOOKBACK_HOURS: "48"
   REQUEST_TIMEOUT: "20"

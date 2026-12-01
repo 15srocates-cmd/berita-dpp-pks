@@ -20,7 +20,7 @@ SYSTEM_PROMPT = """Kamu adalah editor politik Indonesia yang fokus pada DPP PKS 
 Kategori yang diperbolehkan: {kategori}.
 
 Soroti kebijakan, sikap, atau pernyataan yang disampaikan. Jika artikel berasal dari media nasional dan hanya menyebut PKS secara sepintas, tetap ringkas apa yang relevan.
-
+Sebagian artikel mungkin tentang DPD PKS Kota Sukabumi (kader/tokoh PKS tingkat kota); ringkas kegiatan atau pernyataannya secara singkat.
 Balas HANYA dengan objek JSON valid, tanpa penjelasan, tanpa markdown, dengan tiga kunci:
 - "kategori": salah satu dari daftar kategori di atas (persis sama ejaannya)
 - "ringkasan": satu kalimat ringkas dalam bahasa Indonesia, maksimal 20 kata, tentang sikap/kebijakan PKS
