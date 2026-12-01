@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import logging
 import sys
+from dataclasses import replace
 
 from pks_agent import classifier, digest, fetcher, kota, penyaring, store
 from pks_agent.config import Config
