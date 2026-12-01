@@ -3,8 +3,9 @@ from __future__ import annotations
 import logging
 import sys
 from dataclasses import replace
+from datetime import datetime, timezone
 
-from pks_agent import classifier, digest, fetcher, kota, penyaring, store
+from pks_agent import classifier, digest, fetcher, kota, penyaring, storage, store
 from pks_agent.config import Config
 from pks_agent.telegram import Telegram
 
@@ -17,6 +18,7 @@ log = logging.getLogger("main")
 
 def jalankan(cfg: Config) -> int:
     cfg.validate()
+    started_at = datetime.now(timezone.utc)
     log.info(
         "Model: %s | feed: %d (+%d kota) | jendela: %d jam | scope: %s",
         cfg.ollama_model,
@@ -33,13 +35,14 @@ def jalankan(cfg: Config) -> int:
         ]
     )
     log.info("Total artikel terambil: %d", len(artikel))
+    total_artikel = len(artikel)
 
     artikel_kota = [a for a in artikel if kota.deteksi(a, cfg)]
     relevan = penyaring.saring(artikel, cfg)[: cfg.max_articles]
     dipilih = {a.uid for a in relevan}
-    # Berita DPD PKS Kota Sukabumi tidak boleh tergusur kuota MAX_ARTICLES.
     tambahan_kota = [a for a in artikel_kota if a.uid not in dipilih]
     artikel = fetcher.urutkan(relevan + tambahan_kota)
+    relevan_count = len(artikel)
     log.info(
         "Artikel PKS relevan diproses: %d (termasuk %d DPD PKS Kota Sukabumi)",
         len(artikel),
@@ -80,9 +83,18 @@ def jalankan(cfg: Config) -> int:
 
     if not Telegram(cfg).kirim_semua(pesan):
         log.error("Pengiriman gagal; state tidak disimpan agar bisa dicoba lagi.")
+        storage.append_run(
+            "dpp-pks", None, started_at, datetime.now(timezone.utc), "failure",
+            total_artikel, relevan_count, len(baru), 0, "Telegram gagal",
+        )
         return 1
 
     store.simpan(cfg.state_file, seen, [a.uid for a in baru])
+    storage.append_artikel("dpp-pks", baru, label)
+    storage.append_run(
+        "dpp-pks", None, started_at, datetime.now(timezone.utc), "success",
+        total_artikel, relevan_count, len(baru), len(pesan), "",
+    )
     log.info("Selesai. %d artikel disimpan ke state.", len(baru))
     return 0
 

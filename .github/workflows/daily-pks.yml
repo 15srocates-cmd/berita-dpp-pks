@@ -26,6 +26,8 @@ env:
   MAX_ARTICLES: "40"
   TOP_PER_CATEGORY: "4"
   STATE_FILE: state/seen.json
+  GOOGLE_SHEET_ID: ${{ secrets.GOOGLE_SHEET_ID }}
+  GOOGLE_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_JSON }}
 
 jobs:
   digest:
