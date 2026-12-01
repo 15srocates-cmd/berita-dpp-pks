@@ -105,6 +105,55 @@ def append_artikel(bot, artikel, label, run_id=None):
             log.warning("Google Sheets: gagal menulis artikel: %s", exc)
 
 
+DATA_FILE_DEFAULT = "docs/data.json"
+DATA_MAX = 2000
+
+
+def simpan_json(bot, artikel, label, path=None):
+    """Simpan snapshot artikel ke file JSON lokal (untuk dashboard HTML)."""
+    import os
+
+    target = path or os.getenv("DATA_FILE", DATA_FILE_DEFAULT)
+    os.makedirs(os.path.dirname(target) or ".", exist_ok=True)
+
+    existing = []
+    if os.path.exists(target):
+        try:
+            with open(target, encoding="utf-8") as f:
+                loaded = json.load(f)
+            if isinstance(loaded, list):
+                existing = loaded
+        except (OSError, ValueError):
+            existing = []
+
+    seen = {a.get("link") for a in existing if isinstance(a, dict)}
+    for a, l in zip(artikel, label):
+        if a.link in seen:
+            continue
+        seen.add(a.link)
+        existing.append(
+            {
+                "bot": bot,
+                "title": a.title,
+                "link": a.link,
+                "summary": getattr(l, "ringkasan", "") or a.summary or "",
+                "category": getattr(l, "kategori", "") or "",
+                "score": getattr(l, "penting", None),
+                "source": a.source,
+                "published": a.published.isoformat() if a.published else None,
+                "sent": datetime.now(timezone.utc).isoformat(),
+            }
+        )
+
+    existing = existing[-DATA_MAX:]
+    try:
+        with open(target, "w", encoding="utf-8") as f:
+            json.dump(existing, f, ensure_ascii=False, indent=2)
+        log.info("Data JSON: %d artikel tersimpan di %s.", len(existing), target)
+    except OSError as exc:
+        log.warning("Data JSON: gagal menulis %s: %s", target, exc)
+
+
 def append_run(bot, run_number, started_at, finished_at, status, total, relevan,
               baru, pesan, catatan=""):
     sh = _spreadsheet()
