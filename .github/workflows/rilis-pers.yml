@@ -1,0 +1,88 @@
+name: Rilis Pers DPD PKS Kota Sukabumi
+
+on:
+  workflow_dispatch:
+    inputs:
+      topik:
+        description: "Topik/isu rilis pers"
+        required: true
+        type: string
+      nada:
+        description: "Nada rilis"
+        required: true
+        type: choice
+        default: netral
+        options:
+          - mendukung
+          - netral
+          - kontra
+          - kritis
+          - apresiatif
+      sumber:
+        description: "Sumber berita acuan"
+        required: true
+        type: choice
+        default: semua
+        options:
+          - semua
+          - dpp-pks
+          - sukabumi
+      hari:
+        description: "Jangka waktu berita acuan (hari)"
+        required: false
+        type: string
+        default: "7"
+
+permissions:
+  contents: write
+
+env:
+  OLLAMA_MODEL: qwen2.5:3b-instruct
+  OLLAMA_HOST: http://127.0.0.1:11434
+
+jobs:
+  rilis:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install dependensi
+        run: |
+          python -m pip install --upgrade pip
+          pip install requests
+
+      - name: Install Ollama
+        run: curl -fsSL https://ollama.com/install.sh | sh
+
+      - name: Jalankan Ollama
+        run: |
+          nohup ollama serve > /tmp/ollama.log 2>&1 &
+          for i in $(seq 1 60); do
+            if curl -fsS http://127.0.0.1:11434/api/tags >/dev/null 2>&1; then echo "Ollama siap"; break; fi
+            sleep 1
+          done
+          ollama pull "$OLLAMA_MODEL"
+
+      - name: Buat rilis pers
+        env:
+          RILIS_TOPIK: ${{ inputs.topik }}
+          RILIS_NADA: ${{ inputs.nada }}
+          RILIS_SUMBER: ${{ inputs.sumber }}
+          RILIS_HARI: ${{ inputs.hari }}
+        run: python buat_rilis.py
+
+      - name: Commit & push
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add docs/rilis
+          if git diff --cached --quiet; then echo "Tidak ada perubahan"; exit 0; fi
+          git commit -m "rilis: ${{ inputs.topik }} (${{ inputs.nada }})"
+          git push
