@@ -93,6 +93,7 @@ def panggil_ollama(prompt_sistem: str, prompt_user: str) -> str:
 
 def buat_prompt(topik: str, nada: str, artikel: list[dict]) -> tuple[str, str]:
     nada_desc = NADA_DESC.get(nada, nada)
+    tanggal = datetime.now(timezone.utc).astimezone().strftime("%d %B %Y")
     daftar = []
     for i, a in enumerate(artikel[:12], 1):
         judul = a.get("title", "")
@@ -108,7 +109,7 @@ def buat_prompt(topik: str, nada: str, artikel: list[dict]) -> tuple[str, str]:
         "Jangan mengarang fakta di luar berita acuan yang diberikan. "
         "Format keluaran HARUS Markdown dengan struktur:\n"
         "# [Judul rilis pers]\n\n"
-        "**DPD PKS Kota Sukabumi** — [tanggal hari ini]\n\n"
+        f"**DPD PKS Kota Sukabumi** — {tanggal}\n\n"
         "## Pernyataan\n[2-3 paragraf]\n\n"
         "## Poin-poin\n- ...\n\n"
         "## Penutup\n[1 paragraf]\n\n"
@@ -145,6 +146,7 @@ def main() -> int:
     sistem, pengguna = buat_prompt(topik, nada, artikel)
     try:
         isi = panggil_ollama(sistem, pengguna)
+    isi = isi.replace("[tanggal hari ini]", datetime.now(timezone.utc).astimezone().strftime("%d %B %Y"))
     except Exception as exc:  # noqa: BLE001
         print(f"Gagal memanggil Ollama: {exc}", file=sys.stderr)
         return 1
