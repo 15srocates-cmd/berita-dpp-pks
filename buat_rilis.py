@@ -12,6 +12,9 @@ OLLAMA_HOST = os.getenv("OLLAMA_HOST", "http://127.0.0.1:11434").rstrip("/")
 OLLAMA_MODEL = os.getenv("OLLAMA_MODEL", "qwen2.5:3b-instruct")
 OLLAMA_TIMEOUT = int(os.getenv("OLLAMA_TIMEOUT", "180"))
 
+RILIS_DIR = os.getenv("RILIS_DIR", "docs/rilis").strip() or "docs/rilis"
+IS_DRAFT = os.getenv("RILIS_DRAFT", "true").strip().lower() in {"1", "true", "ya", "yes"}
+
 NADA_DESC = {
     "mendukung": "mendukung dan positif terhadap isu yang dibahas",
     "netral": "informatif dan tidak memihak, menyajikan fakta",
@@ -26,7 +29,7 @@ RAW_URLS = {
 }
 
 
-def muat_artikel(sumber: str, hari: int) -> list[dict]:
+def muat_artikel(sumber: str, hari: int, links: list[str] | None = None) -> list[dict]:
     if sumber == "semua":
         keys = ["dpp-pks", "sukabumi"]
     else:
@@ -58,6 +61,10 @@ def muat_artikel(sumber: str, hari: int) -> list[dict]:
                 continue
             seen.add(key)
             hasil.append(a)
+
+    if links:
+        linkset = set(links)
+        hasil = [a for a in hasil if a.get("link") in linkset]
     return hasil
 
 
@@ -102,6 +109,7 @@ def buat_prompt(topik: str, nada: str, artikel: list[dict]) -> tuple[str, str]:
         daftar.append(f"{i}. {judul} ({sumber})\n   {ringk}")
     berita = "\n".join(daftar) if daftar else "(tidak ada berita acuan)"
 
+    status = "DRAFT" if IS_DRAFT else "FINAL"
     sistem = (
         "Kamu adalah juru bicara resmi DPD PKS Kota Sukabumi (Partai Keadilan Sejahtera). "
         "Tugasmu menulis rilis pers resmi dalam Bahasa Indonesia yang formal, sopan, dan terstruktur. "
@@ -117,7 +125,8 @@ def buat_prompt(topik: str, nada: str, artikel: list[dict]) -> tuple[str, str]:
     )
     pengguna = (
         f"Topik rilis: {topik or 'Perkembangan terkini PKS'}\n"
-        f"Nada: {nada}\n\n"
+        f"Nada: {nada}\n"
+        f"Status: {status}\n\n"
         f"Berita acuan:\n{berita}\n\n"
         "Tulis rilis pers sesuai format. Pastikan nada konsisten."
     )
@@ -134,13 +143,17 @@ def main() -> int:
     nada = os.getenv("RILIS_NADA", "netral").strip().lower()
     sumber = os.getenv("RILIS_SUMBER", "semua").strip().lower()
     hari = int(os.getenv("RILIS_HARI", "7"))
+    artikel_links_raw = os.getenv("RILIS_ARTIKEL", "").strip()
+    links = [x.strip() for x in artikel_links_raw.split(",") if x.strip()] or None
 
     if nada not in NADA_DESC:
         print(f"Nada tidak dikenal: {nada}. Pakai 'netral'.", file=sys.stderr)
         nada = "netral"
 
-    artikel = muat_artikel(sumber, hari)
-    artikel = filter_topik(artikel, topik)
+    artikel = muat_artikel(sumber, hari, links)
+    if links:
+        print(f"Filter artikel manual: {len(artikel)} dari {len(links)} link")
+    artikel = filter_topik(artikel, topik) if not links else artikel
     print(f"Artikel acuan: {len(artikel)} (sumber={sumber}, hari={hari})")
 
     sistem, pengguna = buat_prompt(topik, nada, artikel)
@@ -150,13 +163,12 @@ def main() -> int:
         print(f"Gagal memanggil Ollama: {exc}", file=sys.stderr)
         return 1
 
-    isi = isi.replace("[tanggal hari ini]", datetime.now(timezone.utc).astimezone().strftime("%d %B %Y"))
-
     if not isi:
         print("Ollama mengembalikan kosong.", file=sys.stderr)
         return 1
 
-    # Judul dari baris pertama H1
+    isi = isi.replace("[tanggal hari ini]", datetime.now(timezone.utc).astimezone().strftime("%d %B %Y"))
+
     judul = topik or "Rilis Pers DPD PKS Kota Sukabumi"
     for baris in isi.splitlines():
         if baris.startswith("# "):
@@ -164,14 +176,17 @@ def main() -> int:
             break
 
     now = datetime.now(timezone.utc)
-    nama_file = f"{now.strftime('%Y%m%d_%H%M')}_{slug(topik or 'rilis')}.md"
-    os.makedirs("docs/rilis", exist_ok=True)
-    path = os.path.join("docs/rilis", nama_file)
+    prefix = "draft_" if IS_DRAFT else ""
+    nama_file = f"{prefix}{now.strftime('%Y%m%d_%H%M')}_{slug(topik or 'rilis')}.md"
+
+    target_dir = os.path.join(RILIS_DIR, "drafts") if IS_DRAFT else RILIS_DIR
+    os.makedirs(target_dir, exist_ok=True)
+    path = os.path.join(target_dir, nama_file)
     with open(path, "w", encoding="utf-8") as f:
         f.write(isi + "\n")
 
-    # Update index.json
-    index_path = os.path.join("docs/rilis", "index.json")
+    index_dir = target_dir
+    index_path = os.path.join(index_dir, "index.json")
     index = []
     if os.path.exists(index_path):
         try:
@@ -182,6 +197,7 @@ def main() -> int:
         except (OSError, ValueError):
             index = []
 
+    status = "draft" if IS_DRAFT else "final"
     index.append(
         {
             "file": nama_file,
@@ -189,16 +205,16 @@ def main() -> int:
             "topic": topik or "",
             "tone": nada,
             "source": sumber,
+            "status": status,
             "created": now.isoformat(),
             "preview": (isi.replace("#", "").strip()[:220]),
         }
     )
-    # cap
     index = index[-200:]
     with open(index_path, "w", encoding="utf-8") as f:
         json.dump(index, f, ensure_ascii=False, indent=2)
 
-    print(f"Rilis tersimpan: {path}")
+    print(f"Rilis tersimpan ({status}): {path}")
     print(f"Index: {index_path} ({len(index)} entri)")
     return 0
 

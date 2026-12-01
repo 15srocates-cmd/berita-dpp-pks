@@ -4,9 +4,10 @@ on:
   workflow_dispatch:
     inputs:
       topik:
-        description: "Topik/isu rilis pers"
-        required: true
+        description: "Topik/isu rilis pers (opsional jika artikel diisi)"
+        required: false
         type: string
+        default: ""
       nada:
         description: "Nada rilis"
         required: true
@@ -32,6 +33,19 @@ on:
         required: false
         type: string
         default: "7"
+      artikel:
+        description: "Daftar link artikel (pisah koma) - opsional, override topik"
+        required: false
+        type: string
+        default: ""
+      draft:
+        description: "Simpan sebagai draft dulu (review sebelum final)"
+        required: true
+        type: choice
+        default: "true"
+        options:
+          - "true"
+          - "false"
 
 permissions:
   contents: write
@@ -76,6 +90,8 @@ jobs:
           RILIS_NADA: ${{ inputs.nada }}
           RILIS_SUMBER: ${{ inputs.sumber }}
           RILIS_HARI: ${{ inputs.hari }}
+          RILIS_ARTIKEL: ${{ inputs.artikel }}
+          RILIS_DRAFT: ${{ inputs.draft }}
         run: python buat_rilis.py
 
       - name: Commit & push
@@ -84,5 +100,5 @@ jobs:
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git add docs/rilis
           if git diff --cached --quiet; then echo "Tidak ada perubahan"; exit 0; fi
-          git commit -m "rilis: ${{ inputs.topik }} (${{ inputs.nada }})"
+          git commit -m "rilis (${{ inputs.draft == 'true' && 'draft' || 'final' }}): ${{ inputs.topik }}"
           git push

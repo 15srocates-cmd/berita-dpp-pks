@@ -1,0 +1,94 @@
+name: Finalkan Rilis Pers
+
+on:
+  workflow_dispatch:
+    inputs:
+      nama_file:
+        description: "Nama file draft (mis. draft_20261201_1003_topik.md)"
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  finalkan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Finalkan draft
+        env:
+          INPUT_NAMA: ${{ inputs.nama_file }}
+        run: |
+          python - <<'PY'
+          import json, os, shutil
+
+          nama = os.environ["INPUT_NAMA"].strip()
+          draft_path = os.path.join("docs/rilis/drafts", nama)
+          if not os.path.exists(draft_path):
+              raise SystemExit(f"Draft tidak ditemukan: {draft_path}")
+
+          base = os.path.splitext(nama)[0]
+          if base.startswith("draft_"):
+              base = base[len("draft_"):]
+          dest_name = base + ".md"
+          final_dir = "docs/rilis"
+          dest_path = os.path.join(final_dir, dest_name)
+          if os.path.exists(dest_path):
+              dest_name = base + "_final.md"
+              dest_path = os.path.join(final_dir, dest_name)
+
+          os.makedirs(final_dir, exist_ok=True)
+          shutil.move(draft_path, dest_path)
+          print(f"Dipindahkan: {draft_path} -> {dest_path}")
+
+          draft_idx = "docs/rilis/drafts/index.json"
+          final_idx = "docs/rilis/index.json"
+
+          drafts = []
+          if os.path.exists(draft_idx):
+              try:
+                  with open(draft_idx, encoding="utf-8") as f:
+                      drafts = json.load(f)
+              except Exception:
+                  drafts = []
+          entry = None
+          for d in drafts:
+              if d.get("file") == nama:
+                  entry = d
+                  break
+          drafts = [d for d in drafts if d.get("file") != nama]
+          with open(draft_idx, "w", encoding="utf-8") as f:
+              json.dump(drafts, f, ensure_ascii=False, indent=2)
+
+          if entry is None:
+              entry = {"title": nama, "topic": "", "tone": "", "source": "", "preview": "", "created": ""}
+          entry["file"] = dest_name
+          entry["status"] = "final"
+
+          finals = []
+          if os.path.exists(final_idx):
+              try:
+                  with open(final_idx, encoding="utf-8") as f:
+                      finals = json.load(f)
+              except Exception:
+                  finals = []
+          finals = [f for f in finals if f.get("file") != dest_name]
+          finals.append(entry)
+          finals = finals[-200:]
+          with open(final_idx, "w", encoding="utf-8") as f:
+              json.dump(finals, f, ensure_ascii=False, indent=2)
+          print("Index diperbarui.")
+          PY
+
+      - name: Commit & push
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add docs/rilis
+          if git diff --cached --quiet; then echo "Tidak ada perubahan"; exit 0; fi
+          git commit -m "finalkan: ${{ inputs.nama_file }}"
+          git push
