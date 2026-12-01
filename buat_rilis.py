@@ -146,10 +146,11 @@ def main() -> int:
     sistem, pengguna = buat_prompt(topik, nada, artikel)
     try:
         isi = panggil_ollama(sistem, pengguna)
-    isi = isi.replace("[tanggal hari ini]", datetime.now(timezone.utc).astimezone().strftime("%d %B %Y"))
     except Exception as exc:  # noqa: BLE001
         print(f"Gagal memanggil Ollama: {exc}", file=sys.stderr)
         return 1
+
+    isi = isi.replace("[tanggal hari ini]", datetime.now(timezone.utc).astimezone().strftime("%d %B %Y"))
 
     if not isi:
         print("Ollama mengembalikan kosong.", file=sys.stderr)
