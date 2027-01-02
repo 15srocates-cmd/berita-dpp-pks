@@ -3639,5 +3639,49 @@
     "source": "pks.id",
     "published": "2026-12-31T09:26:00+00:00",
     "sent": "2027-01-01T04:06:58.501689+00:00"
+  },
+  {
+    "bot": "dpp-pks",
+    "title": "Sudah Dibahas Komisi III Sejak September, PKS PTMP-Beta Tetap Gelap",
+    "link": "https://news.google.com/rss/articles/CBMilgFBVV95cUxNZ3FxX3NVYS1aamZtMDYzS3JnbkVGVVViUWtoU01JS2FlYVRubDdPcWpNeGtMbEt5LVVFeU1fMVE3elFJMjBDV3lLM3dPOHhRdlVwd01va0VzUjVGRU5ubmJ5SVVxQ3BLcXBjbF9NRmc4NVc4Qkd0dmNBdE1vRWNRbDVoR0dHYmx4TThLM2Q5QkZobjVVMXc?oc=5",
+    "summary": "PKS gagal menyelesaikan PTMP-Beta",
+    "category": "Politik",
+    "score": 7,
+    "source": "Target Hukum",
+    "published": "2027-01-01T05:54:28+00:00",
+    "sent": "2027-01-02T03:45:21.523692+00:00"
+  },
+  {
+    "bot": "dpp-pks",
+    "title": "Sambut 2027, KH Mahmud Mahfudz Ajak Masyarakat Isi Pergantian Tahun dengan Membaca Al Quran",
+    "link": "https://pks.id/content/sambut-2027-kh-mahmud-mahfudz-ajak-masyarakat-isi-pergantian-tahun-dengan-membaca-al-quran",
+    "summary": "KH Mahmud Mahfudz menyeru kader PKS untuk membaca Al-Qur'an di malam pergantian tahun.",
+    "category": "Internal Partai",
+    "score": 7,
+    "source": "pks.id",
+    "published": "2026-12-31T22:00:00+00:00",
+    "sent": "2027-01-02T03:45:21.523702+00:00"
+  },
+  {
+    "bot": "dpp-pks",
+    "title": "Munajat Akhir Tahun PKS, KH Arwani Amin Ajak Pilih Amalan yang Bisa Dijaga Saat Sibuk",
+    "link": "https://pks.id/content/munajat-akhir-tahun-pks-kh-arwani-amin-ajak-pilih-amalan-yang-bisa-dijaga-saat-sibuk",
+    "summary": "KH Arwani Amin menyarankan amalan untuk 2027",
+    "category": "Internal Partai",
+    "score": 7,
+    "source": "pks.id",
+    "published": "2026-12-31T21:45:00+00:00",
+    "sent": "2027-01-02T03:45:21.523706+00:00"
+  },
+  {
+    "bot": "dpp-pks",
+    "title": "PKS Sambut 2027 dengan Khataman Al-Qur’an dan Munajat Bersama 27 Santri",
+    "link": "https://pks.id/content/pks-sambut-2027-dengan-khataman-al-quran-dan-munajat-bersama-27-santri",
+    "summary": "PKS menyaksikan 27 santri membaca Al-Qur'an hingga selesai di Jakarta.",
+    "category": "Internal Partai",
+    "score": 3,
+    "source": "pks.id",
+    "published": "2026-12-31T21:45:00+00:00",
+    "sent": "2027-01-02T03:45:21.523709+00:00"
   }
 ]
